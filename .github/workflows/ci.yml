@@ -1,0 +1,27 @@
+name: Offline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - run: npm run check:public
+      - run: npm test
+      - run: npm run demo
+      - run: node agent.mjs --demo status
+      - name: Confirm offline mode did not touch a profile
+        shell: pwsh
+        run: |
+          if (Test-Path -LiteralPath ./local) { throw 'Unexpected real profile' }
+          if (git status --porcelain) { throw 'Unexpected working tree change' }

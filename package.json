@@ -1,0 +1,17 @@
+{
+  "name": "boss-watch-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first, read-only job inbox assistant with optional Hermes notifications",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "node agent.mjs",
+    "demo": "node agent.mjs demo",
+    "test": "node --test --test-reporter=spec tests/*.test.mjs",
+    "check:public": "node scripts/check-public.mjs"
+  }
+}

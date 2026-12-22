@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+/local export-ignore
+/demo-output export-ignore
+*.local.* export-ignore
+*.zip export-ignore

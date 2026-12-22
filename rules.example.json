@@ -1,0 +1,11 @@
+{
+  "city": "杭州",
+  "floorK": 15,
+  "targetK": 25,
+  "titleKeywords": ["开发", "研发", "工程师", "服务端", "架构", "运维", "产品经理", "设计师", "分析师"],
+  "excludeCompanies": [],
+  "holdCompanies": [],
+  "maxHistoryPages": 5,
+  "maxChecks": 10,
+  "maxCarryDays": 7
+}
