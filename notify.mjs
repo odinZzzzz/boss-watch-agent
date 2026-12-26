@@ -140,14 +140,15 @@ export function hermesClient(exe, exec = invoke) {
       const r = exec(exe, ['send', '--to', 'weixin:' + recipient, '--file', '-', '--json'], text);
       if (r.status === 0 && acceptReceipt(r.payload, recipient)) return 'accepted';
       if (r.payload?.skipped) return 'skipped';
-      if (r.payload?.error) {
-        if (
-          /rate[ _-]?limit|cooldown|too many requests|\b429\b|限流|频繁/i.test(String(r.payload.error))
-        )
+      // A lost reply can produce an error after delivery. Only complete, known
+      // failure messages from a failed command are safe to classify as retryable.
+      if (Number.isInteger(r.status) && r.status !== 0 &&
+          typeof r.payload?.error === 'string' && r.payload.success !== true) {
+        const reason = r.payload.error.trim();
+        if (/^(?:Weixin send failed: )?rate limited(?:; cooldown active for \d+(?:\.\d+)?s)?$/i.test(reason))
           return 'rate_limited';
-        if (/expired|context.token|context_token|-14\b|失效|过期/i.test(String(r.payload.error)))
+        if (/^(?:Weixin send failed: )?context token expired$/i.test(reason))
           return 'fresh_chat_needed';
-        return 'rejected';
       }
       return 'unknown';
     },
@@ -156,6 +157,9 @@ export function hermesClient(exe, exec = invoke) {
 const pinOf = (id) => digest('boss-watch|weixin|' + id);
 const targetFile = (dir) => join(dir, 'hermes.local.json');
 const logFile = (dir) => join(dir, 'delivery.local.json');
+// Old logs used broader matching. Do not infer safe retries from those records.
+const retryClassVersion = 2;
+const retryable = (result) => ['rate_limited', 'fresh_chat_needed'].includes(result);
 export async function configure(dir, client, account) {
   if (!hash.test(account || '')) throw Error('请先绑定求职账号');
   const dest = client.lookup();
@@ -199,18 +203,20 @@ export async function deliver(dir, clientFactory, options = {}) {
   if (options.preview) return alert.text;
   const sameKey = last?.key === alert.key;
   const limited = last?.result === 'rate_limited';
-  if (limited && !(Date.now() - Date.parse(last.at) >= 300000)) return 'cooldown';
   const retry = options.retry === true;
   if (retry) {
     if (
       !sameKey ||
-      !['rate_limited', 'fresh_chat_needed', 'rejected'].includes(last.result) ||
+      last.retryClassVersion !== retryClassVersion ||
+      !retryable(last.result) ||
       last.manualRetry
     )
       return 'retry_blocked';
     if (!(Date.now() - Date.parse(last.at) >= 300000)) return 'cooldown';
-  } else if (sameKey || (last?.type === alert.type && alert.type !== 'events')) {
-    return last.result === 'accepted' ? 'duplicate' : 'uncertain';
+  } else {
+    if (limited && !(Date.now() - Date.parse(last.at) >= 300000)) return 'cooldown';
+    if (sameKey || (last?.type === alert.type && alert.type !== 'events'))
+      return last.result === 'accepted' ? 'duplicate' : 'uncertain';
   }
   const client = clientFactory();
   const dest = client.lookup();
@@ -228,7 +234,7 @@ export async function deliver(dir, clientFactory, options = {}) {
   try {
     const outcome = client.send(dest, alert.text);
     if (
-      ['accepted', 'skipped', 'blocked', 'rejected', 'rate_limited', 'fresh_chat_needed'].includes(
+      ['accepted', 'skipped', 'blocked', 'rate_limited', 'fresh_chat_needed'].includes(
         outcome,
       )
     )
@@ -236,6 +242,10 @@ export async function deliver(dir, clientFactory, options = {}) {
   } catch {
     /* Never expose platform diagnostics or retry ambiguous sends. */
   }
-  await atomic(path, { ...mark, result });
+  await atomic(path, {
+    ...mark,
+    result,
+    ...(retryable(result) ? { retryClassVersion } : {}),
+  });
   return result;
 }
