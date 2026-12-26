@@ -1,8 +1,19 @@
 # BOSS Watch Agent
 
-在自己的电脑上整理 BOSS 直聘求职线索。先看**哪些岗位还在招、和上次比变了什么**，再决定要问谁、问什么。
+**BOSS 直聘本地只读求职助手 · 职位追踪、变化检测、本地问答**
 
-这是一个非官方、只读的本地规则助手。它区分企业发布、猎头、历史沟通和简历访客，生成可在浏览器中打开的本机报告。可选的 Hermes 通道只向本人发送简短提示。无需模型密钥、数据库或 npm 运行时依赖。
+在自己的电脑上整理求职线索。先看**哪些岗位还在招、和上次比变了什么**，再决定要问谁、问什么。适合已经在 BOSS 直聘积累沟通记录，希望核对企业发布、猎头和访客线索的求职者。
+
+BOSS Watch Agent is an unofficial, local-first, read-only job tracking and inbox assistant for BOSS Zhipin. It compares verified job leads across checks, applies local filtering rules, generates a local HTML report, and drafts questions for the job seeker's own use. It is a rule-based CLI and can be used as an Agent tool, not an LLM chatbot or an automated job-application bot. Optional Hermes WeChat summaries require the user's own configuration.
+
+[离线试用 / Offline demo](#先用虚构数据试一下) · [Agent 调用约定 / Agent skill](SKILL.md) · [隐私与数据边界 / Privacy](PRIVACY.md) · [MIT License](LICENSE)
+
+## 核心功能 / Features
+
+- **职位追踪与变化检测（Job tracking & change detection）**：按轮比较已核验岗位的新增、变化和移出，整理可见的新来信信号；不可见不等于关闭。
+- **本地规则筛选（Local filtering）**：按城市、招聘月薪、岗位标题及用工线索筛选，区分企业发布、猎头、历史沟通和简历访客，合同主体仍需本人确认。
+- **交互式命令与离线看板（CLI & local report）**：固定指令查看候选、变化和岗位详情，为本人草拟问题；无需模型密钥、数据库或 npm 运行时依赖。
+- **可控的在线检查（Read-only workflow）**：本人发起一轮检查；不会自动投递、联系招聘方、修改简历或执行全站职位搜索。可选提醒只在本人明确配置后启用。
 
 ## 先用虚构数据试一下
 
@@ -33,6 +44,24 @@ watch > 变化
 | `退出` | 关闭本地会话 |
 
 这是固定指令，不是自由聊天机器人。交互期间使用打开时的快照；完成新巡检后重新打开会话。
+
+## 常见问题 / FAQ
+
+**Does it require an AI model or API key? / 是否需要 AI 模型？**
+
+不需要。实际功能由 Node.js 和本地规则实现。接入外部 Agent 时，调用方可能收集命令和输出，应按 [SKILL.md](SKILL.md) 与 [PRIVACY.md](PRIVACY.md) 限制数据范围。
+
+**Does it apply to jobs or message recruiters? / 会自动投递或聊天吗？**
+
+不会。只读核验与问题草拟供本人判断，不代替求职者操作招聘平台，也不绕过登录或验证。
+
+**Can I try it without a BOSS account? / 不登录能体验吗？**
+
+可以，Node.js 22.14+ 即可运行纯合成演示和离线测试。在线适配仅支持下文列出的 Windows、PowerShell 和 ego lite 环境。
+
+**Where does the data go? / 数据保存在哪里？**
+
+个人配置与报告保存在本机，不是加密存储。在线检查仍会访问招聘平台；如本人另行启用 Hermes，固定摘要会经本人配置的微信通道发送。请先阅读 [数据边界](PRIVACY.md)。
 
 ## 使用自己的账号
 
